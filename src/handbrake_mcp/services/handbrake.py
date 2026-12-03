@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import os
 import shutil
 from pathlib import Path
 from typing import Any
@@ -86,9 +87,18 @@ class HandBrakeService:
         self.jobs: dict[str, TranscodeJob] = {}
         self._supported_presets: list[str] = []
         self._max_concurrent_jobs = 5  # Rate limiting
-        self._max_file_size_gb = 10  # Maximum file size in GB
+        # LOCAL PATCH (Andrei): raised from 10 GB; 4K remuxes are routinely 15-60 GB.
+        self._max_file_size_gb = int(os.environ.get("HANDBRAKE_MCP_MAX_FILE_SIZE_GB", "200"))  # Maximum file size in GB
+        # LOCAL PATCH (Andrei): optional JSON preset file (exported from the HandBrake GUI) imported into every CLI call
+        self._preset_import_file = os.environ.get("HANDBRAKE_MCP_PRESET_FILE", "").strip()
         self._min_file_size_bytes = 1024  # Minimum file size in bytes
         self._max_option_value_length = 1000  # Maximum length for option values
+
+    def _preset_import_args(self) -> list[str]:
+        """LOCAL PATCH (Andrei): extra --preset-import-file args when HANDBRAKE_MCP_PRESET_FILE is set."""
+        if self._preset_import_file and Path(self._preset_import_file).is_file():
+            return ["--preset-import-file", self._preset_import_file]
+        return []
 
     def _find_handbrake(self) -> Path:
         """Find HandBrakeCLI in the system PATH or use configured path."""
@@ -142,7 +152,7 @@ class HandBrakeService:
                 await self.get_handbrake_version()
 
                 # Try to get presets using the modern CLI interface
-                result = await self._run_handbrake(["--preset-list"])
+                result = await self._run_handbrake([*self._preset_import_args(), "--preset-list"])
                 self._supported_presets = self._parse_presets_from_output(result)
 
                 # If that fails, try the older method
@@ -357,6 +367,20 @@ class HandBrakeService:
             "height",
             "maxWidth",
             "maxHeight",
+            # LOCAL PATCH (Andrei): options needed for archive encodes (HDR/DoVi, audio passthru, track selection)
+            "encoder-preset",
+            "vfr",
+            "crop-mode",
+            "auto-anamorphic",
+            "hdr-dynamic-metadata",
+            "audio-copy-mask",
+            "audio-fallback",
+            "mixdown",
+            "first-audio",
+            "subtitle-lang-list",
+            "first-subtitle",
+            "all-subtitles",
+            "markers",
             "crop",
             "deinterlace",
             "denoise",
@@ -497,6 +521,7 @@ class HandBrakeService:
                 "--output",
                 str(job.output_path),
                 "--preset-import-gui",
+                *self._preset_import_args(),
                 "--preset",
                 job.preset,
                 "--json",
