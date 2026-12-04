@@ -92,7 +92,7 @@
       "PictureTopCrop": 0,
       "PictureUseMaximumSize": true,
       "PictureWidth": 3840,
-      "PresetDescription": "Arhivare: VideoToolbox H.265 10-bit CQ65, HDR10/HDR10+/DoVi passthru, fara crop/upscale; audio 1 pista/limba (ron/eng/jpn/und), passthru AAC/AC3/E-AC3, restul -> E-AC3 5.1 640k; subtitrari eng/ron fara CC/burn; MKV",
+      "PresetDescription": "",
       "PresetDisabled": false,
       "PresetName": "Hardware Arhivare",
       "SubtitleAddCC": false,
