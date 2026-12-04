@@ -384,6 +384,8 @@ class HandBrakeService:
             "first-subtitle",
             "all-subtitles",
             "markers",
+            "start-at",
+            "stop-at",
             "crop",
             "deinterlace",
             "denoise",
@@ -537,6 +539,17 @@ class HandBrakeService:
                 elif value is not False and value is not None:
                     cmd.extend([f"--{key}", str(value)])
 
+            # LOCAL PATCH (Andrei): keep HandBrake's log next to the output, in a hidden
+            # ".handbrake-logs" folder (Jellyfin ignores dot-folders). stderr is drained
+            # concurrently, which also avoids the CLI blocking on a full stderr pipe.
+            log_dir = job.output_path.parent / ".handbrake-logs"
+            log_dir.mkdir(parents=True, exist_ok=True)
+            log_path = log_dir / f"{job.output_path.stem}.log"
+            json_log_path = log_dir / f"{job.output_path.stem}.json.log"
+            log_file = open(log_path, "w", encoding="utf-8", errors="replace")
+            log_file.write("CMD: " + " ".join(repr(c) for c in cmd) + "\n\n")
+            log_file.flush()
+
             # Start the process
             process = await asyncio.create_subprocess_exec(
                 *cmd,
@@ -545,6 +558,16 @@ class HandBrakeService:
             )
 
             job.process = process
+
+            async def _drain_stderr():
+                while True:
+                    err_line = await process.stderr.readline()
+                    if not err_line:
+                        break
+                    log_file.write(err_line.decode(errors="replace"))
+                    log_file.flush()
+
+            stderr_task = asyncio.create_task(_drain_stderr())
 
             # Process output. NOTE: HandBrakeCLI --json emits *pretty-printed*
             # multi-line objects prefixed with "Progress:", not single-line
@@ -567,6 +590,15 @@ class HandBrakeService:
 
             # Wait for process to complete
             await process.wait()
+            await stderr_task
+            log_file.close()
+            try:
+                # The --json transcript starts with the resolved job JSON (all effective settings);
+                # keep the head of it, progress blocks after that are not interesting.
+                with open(json_log_path, "w", encoding="utf-8") as jf:
+                    jf.write("".join(transcript_parts)[:500_000])
+            except OSError:
+                logger.warning(f"Could not write {json_log_path}")
 
             if job.status == "cancelled":
                 # cancel_job() won the race while the process was exiting.
@@ -579,9 +611,12 @@ class HandBrakeService:
                 job.progress = 100.0
                 logger.info(f"Transcoding completed: {job.job_id}")
             else:
-                error_output = await process.stderr.read()
+                try:
+                    error_output = log_path.read_text(encoding="utf-8", errors="replace")[-4000:]
+                except OSError:
+                    error_output = ""
                 job.status = "failed"
-                job.error = f"HandBrakeCLI failed with code {process.returncode}: {error_output.decode()}"
+                job.error = f"HandBrakeCLI failed with code {process.returncode} (log: {log_path}): {error_output}"
                 logger.error(f"Transcoding failed: {job.job_id} - {job.error}")
 
         except Exception as e:

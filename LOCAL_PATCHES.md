@@ -12,6 +12,10 @@ Copie locală a https://github.com/sandraschi/handbrakemcp, rulată în loc de a
 3. Opțiuni CLI permise în plus: encoder-preset, vfr, crop-mode, auto-anamorphic, hdr-dynamic-metadata,
    audio-copy-mask, audio-fallback, mixdown, first-audio, subtitle-lang-list, first-subtitle, all-subtitles, markers.
 
+4. Log HandBrake: stderr-ul (logul complet) și începutul transcriptului --json (setările efective ale jobului)
+   se salvează în `<folder output>/.handbrake-logs/<nume>.log` și `<nume>.json.log`; stderr e citit în paralel
+   (înainte rămânea în pipe și se pierdea la succes). Opțiuni noi permise: start-at, stop-at (pentru teste scurte).
+
 ## Actualizare din upstream
 Compară commit-ul de bază cu ultimul commit de pe main; dacă s-a schimbat ceva, se aplică branch-ul
 `local-patches` peste noul main (rebase) după ce discutăm modificările.
