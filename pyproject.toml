@@ -55,6 +55,10 @@ handbrake-mcp = "handbrake_mcp.server:run"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+# LOCAL PATCH (Andrei): ship the archive preset with the package
+[tool.setuptools.package-data]
+handbrake_mcp = ["presets/*.json"]
+
 [tool.black]
 line-length = 120
 target-version = ["py312"]

@@ -90,7 +90,10 @@ class HandBrakeService:
         # LOCAL PATCH (Andrei): raised from 10 GB; 4K remuxes are routinely 15-60 GB.
         self._max_file_size_gb = int(os.environ.get("HANDBRAKE_MCP_MAX_FILE_SIZE_GB", "200"))  # Maximum file size in GB
         # LOCAL PATCH (Andrei): optional JSON preset file (exported from the HandBrake GUI) imported into every CLI call
-        self._preset_import_file = os.environ.get("HANDBRAKE_MCP_PRESET_FILE", "").strip()
+        # Defaults to the preset bundled in the package (handbrake_mcp/presets/Hardware_Arhivare.json).
+        self._preset_import_file = os.environ.get("HANDBRAKE_MCP_PRESET_FILE", "").strip() or str(
+            Path(__file__).resolve().parent.parent / "presets" / "Hardware_Arhivare.json"
+        )
         self._min_file_size_bytes = 1024  # Minimum file size in bytes
         self._max_option_value_length = 1000  # Maximum length for option values
 
