@@ -275,7 +275,8 @@ class HandBrakeService:
         # Sanitize options to prevent command injection
         safe_options = self._sanitize_options(options or {})
 
-        job_id = f"job_{len(self.jobs) + 1}_{input_path.stem}"
+        # LOCAL PATCH (Andrei): keep job ids under the 100-char limit of the tool schemas
+        job_id = f"job_{len(self.jobs) + 1}_{input_path.stem}"[:90]
 
         job = TranscodeJob(
             job_id=job_id,

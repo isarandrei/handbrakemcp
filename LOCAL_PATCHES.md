@@ -16,6 +16,8 @@ Copie locală a https://github.com/sandraschi/handbrakemcp, rulată în loc de a
    se salvează în `<folder output>/.handbrake-logs/<nume>.log` și `<nume>.json.log`; stderr e citit în paralel
    (înainte rămânea în pipe și se pierdea la succes). Opțiuni noi permise: start-at, stop-at (pentru teste scurte).
 
+5. ID-ul jobului e tăiat la 90 de caractere (numele lungi de fișiere depășeau limita de 100 și tool-ul răspundea cu eroare, deși jobul pornea).
+
 ## Actualizare din upstream
 Compară commit-ul de bază cu ultimul commit de pe main; dacă s-a schimbat ceva, se aplică branch-ul
 `local-patches` peste noul main (rebase) după ce discutăm modificările.
