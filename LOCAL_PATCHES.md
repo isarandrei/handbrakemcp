@@ -2,7 +2,7 @@
 
 Copie locală a https://github.com/sandraschi/handbrakemcp, rulată în loc de arhiva main.zip.
 
-- Bază upstream: commit 996374931d9f6ba7b51c594d487dd6e256384f5d (rebased 2026-12-08)
+- Bază upstream: commit 112bda46f439ae6a41335e7adbab8452d08a8d40 (rebased 2026-12-09)
 - Branch local: `local-patches`
 
 ## Modificări (services/handbrake.py, pyproject.toml, presets/)
